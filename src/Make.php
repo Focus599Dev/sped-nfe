@@ -214,6 +214,10 @@ class Make
     /**
      * @var array of DOMElements
      */
+    protected $aIdentProd = [];
+    /**
+     * @var array of DOMElements
+     */
     protected $aDetExport = [];
     /**
      * @var array of DOMElements
@@ -303,6 +307,10 @@ class Make
      * @var array of DOMElements
      */
     protected $aDFeReferenciado = [];
+    /**
+     * @var array of DOMElements
+     */
+    protected $aPagAntecipado = [];
 
 
     /**
@@ -1220,7 +1228,11 @@ class Make
             'CRT',
             'CNPJ',
             'CPF',
-            'ISUFEmit'
+            'tpRegimeIBSCBS',
+            'ISUFEmit',
+            'CPFAdicional',
+            'CNPJAdicional',
+            'cIndOpCN'
         ];
         $std = $this->equilizeParameters($std, $possible);
 
@@ -1291,11 +1303,50 @@ class Make
         );
         $this->dom->addChild(
             $this->emit,
+            "tpRegimeIBSCBS",
+            $std->tpRegimeIBSCBS,
+            false,
+            $identificador . "Tipo de Regime de Apuração do IBS e da CBS"
+        );
+        $this->dom->addChild(
+            $this->emit,
             "ISUFEmit",
             $std->ISUFEmit,
             false,
             $identificador . "Inscrição do emitente na Suframa"
         );
+        if (!empty($std->CPFAdicional) || !empty($std->CNPJAdicional)) {
+            $gIdentificacaoAdicional = $this->dom->createElement("gIdentificacaoAdicional");
+            if (!empty($std->CPFAdicional)) {
+                $this->dom->addChild(
+                    $gIdentificacaoAdicional,
+                    "CPFAdicional",
+                    Strings::onlyNumbers($std->CPFAdicional),
+                    true,
+                    $identificador . "CPF Adicional do emitente"
+                );
+            } elseif (!empty($std->CNPJAdicional)) {
+                $this->dom->addChild(
+                    $gIdentificacaoAdicional,
+                    "CNPJAdicional",
+                    Strings::onlyNumbers($std->CNPJAdicional),
+                    true,
+                    $identificador . "CNPJ Adicional do emitente"
+                );
+            }
+            $this->dom->appChild($this->emit, $gIdentificacaoAdicional, $identificador . "Grupo de Identificação Adicional");
+        }
+        if (!empty($std->cIndOpCN)) {
+            $gContranotaPR = $this->dom->createElement("gContranotaPR");
+            $this->dom->addChild(
+                $gContranotaPR,
+                "cIndOpCN",
+                $std->cIndOpCN,
+                true,
+                $identificador . "Código do tipo de operação da contranota de produtor rural"
+            );
+            $this->dom->appChild($this->emit, $gContranotaPR, $identificador . "Grupo de informações de Contranota de Produtor Rural");
+        }
         return $this->emit;
     }
 
@@ -1540,7 +1591,10 @@ class Make
             'email',
             'CNPJ',
             'CPF',
-            'idEstrangeiro'
+            'idEstrangeiro',
+            'cCIBObra',
+            'CPFAdicional',
+            'CNPJAdicional'
         ];
         $std = $this->equilizeParameters($std, $possible);
 
@@ -1638,6 +1692,34 @@ class Make
             false,
             $identificador . "Email do destinatário"
         );
+        $this->dom->addChild(
+            $this->dest,
+            "cCIBObra",
+            $std->cCIBObra,
+            false,
+            $identificador . "Código do CIB-Obras ou número do CNO"
+        );
+        if (!empty($std->CPFAdicional) || !empty($std->CNPJAdicional)) {
+            $gIdentificacaoAdicional = $this->dom->createElement("gIdentificacaoAdicional");
+            if (!empty($std->CPFAdicional)) {
+                $this->dom->addChild(
+                    $gIdentificacaoAdicional,
+                    "CPFAdicional",
+                    Strings::onlyNumbers($std->CPFAdicional),
+                    true,
+                    $identificador . "CPF Adicional do destinatário"
+                );
+            } elseif (!empty($std->CNPJAdicional)) {
+                $this->dom->addChild(
+                    $gIdentificacaoAdicional,
+                    "CNPJAdicional",
+                    Strings::onlyNumbers($std->CNPJAdicional),
+                    true,
+                    $identificador . "CNPJ Adicional do destinatário"
+                );
+            }
+            $this->dom->appChild($this->dest, $gIdentificacaoAdicional, $identificador . "Grupo de Identificação Adicional");
+        }
         return $this->dest;
     }
 
@@ -2157,6 +2239,7 @@ class Make
             'NCM',
             'cBenef',
             'EXTIPI',
+            'nDPI',
             'CFOP',
             'uCom',
             'qCom',
@@ -2179,6 +2262,7 @@ class Make
             'cBarra',
             'cBarraTrib',
             'indBemMovelUsado',
+            'cAtivSN',
             'tpCredPresIBSZFM',
         ];
         $std = $this->equilizeParameters($std, $possible);
@@ -2271,6 +2355,13 @@ class Make
             $std->EXTIPI,
             false,
             $identificador . "[item $std->item] Preencher de acordo com o código EX da TIPI"
+        );
+        $this->dom->addChild(
+            $prod,
+            "nDPI",
+            $std->nDPI,
+            false,
+            $identificador . "[item $std->item] Número do DPI - Demonstrativo de Produto Internado"
         );
         $this->dom->addChild(
             $prod,
@@ -2410,6 +2501,14 @@ class Make
             $std->indBemMovelUsado,
             false,
             $identificador . "[item $std->item] Indicador de fornecimento de bem móvel usado"
+        );
+
+        $this->dom->addChild(
+            $prod,
+            "cAtivSN",
+            $std->cAtivSN,
+            false,
+            $identificador . "[item $std->item] Código de atividade do Simples Nacional"
         );
 
         $this->dom->addChild(
@@ -7473,7 +7572,7 @@ class Make
 
         $IBSCBSTot = $this->dom->createElement("IBSCBSTot");
 
-        if ($std->vBCIBSCBS) {
+        if ($std->vBCIBSCBS !== null && $std->vBCIBSCBS !== '') {
             $isIBSTot = true;
         }
 
@@ -7481,7 +7580,7 @@ class Make
             $IBSCBSTot,
             "vBCIBSCBS",
             $std->vBCIBSCBS,
-            true,
+            false,
             "Valor total da base de cálculo do imposto sobre serviços de comunicação - IBSC"
         );
 
@@ -7763,6 +7862,37 @@ class Make
             );
 
             $IBSCBSTot->appendChild($gEstornoCred);
+        }
+
+        if (isset($std->gTribSN) and !empty($std->gTribSN)) {
+            $isIBSTot = true;
+
+            $possible = [
+                'vIBSSN',
+                'vCBSSN',
+            ];
+
+            $std->gTribSN = $this->equilizeParameters($std->gTribSN, $possible);
+
+            $gTribSN = $this->dom->createElement("gTribSN");
+
+            $this->dom->addChild(
+                $gTribSN,
+                "vIBSSN",
+                $std->gTribSN->vIBSSN,
+                true,
+                "Valor Total do IBS para os Optantes do Simples Nacional"
+            );
+
+            $this->dom->addChild(
+                $gTribSN,
+                "vCBSSN",
+                $std->gTribSN->vCBSSN,
+                true,
+                "Valor Total da CBS para os Optantes do Simples Nacional"
+            );
+
+            $IBSCBSTot->appendChild($gTribSN);
         }
 
         if ($isIBSTot)
@@ -9246,6 +9376,8 @@ class Make
             'item',
             'vBC',
             'vIBS',
+            'vRedBCIBS',
+            'vRedBCCBS',
         ];
 
         $std = $this->equilizeParameters($std, $possible);
@@ -9259,6 +9391,31 @@ class Make
             true,
             "Valor da Base de Cálculo do gIBSCBS"
         );
+
+        if (
+            ($std->vRedBCIBS !== null && $std->vRedBCIBS !== '') ||
+            ($std->vRedBCCBS !== null && $std->vRedBCCBS !== '')
+        ) {
+            $gRedBC = $this->dom->createElement("gRedBC");
+
+            $this->dom->addChild(
+                $gRedBC,
+                "vRedBCIBS",
+                $std->vRedBCIBS,
+                false,
+                "Valor da Redução da base de cálculo do IBS"
+            );
+
+            $this->dom->addChild(
+                $gRedBC,
+                "vRedBCCBS",
+                $std->vRedBCCBS,
+                false,
+                "Valor da Redução da base de cálculo da CBS"
+            );
+
+            $this->dom->appChild($gIBSCBS, $gRedBC, "Inclusão do node gRedBC");
+        }
 
         $this->dom->addChild(
             $gIBSCBS,
@@ -9274,6 +9431,73 @@ class Make
         }
 
         return $gIBSCBS;
+    }
+
+    /**
+     * Create tag gRedBC [UB16a] pai gIBSCBS
+     * tag NFe/infNFe/det[]/imposto/IBSCBS/gIBSCBS/gRedBC
+     * @param stdClass $std
+     * @return \DOMElement|null
+     */
+    public function tagGRedBC($std)
+    {
+        $possible = [
+            'item',
+            'vRedBCIBS',
+            'vRedBCCBS',
+        ];
+
+        $std = $this->equilizeParameters($std, $possible);
+
+        if (
+            ($std->vRedBCIBS === null || $std->vRedBCIBS === '') &&
+            ($std->vRedBCCBS === null || $std->vRedBCCBS === '')
+        ) {
+            return null;
+        }
+
+        $gRedBC = $this->dom->createElement("gRedBC");
+
+        $this->dom->addChild(
+            $gRedBC,
+            "vRedBCIBS",
+            $std->vRedBCIBS,
+            false,
+            "Valor da Redução da base de cálculo do IBS"
+        );
+
+        $this->dom->addChild(
+            $gRedBC,
+            "vRedBCCBS",
+            $std->vRedBCCBS,
+            false,
+            "Valor da Redução da base de cálculo da CBS"
+        );
+
+        if (isset($this->aIBSCBS[$std->item])) {
+            $gIBSCBS = $this->aIBSCBS[$std->item]->getElementsByTagName("gIBSCBS")->item(0);
+            if (!empty($gIBSCBS)) {
+                $existing = $gIBSCBS->getElementsByTagName("gRedBC")->item(0);
+                if (!empty($existing)) {
+                    $gIBSCBS->replaceChild($gRedBC, $existing);
+                } else {
+                    $refNode = $gIBSCBS->getElementsByTagName("gIBSUF")->item(0);
+                    if (empty($refNode)) {
+                        $refNode = $gIBSCBS->getElementsByTagName("gIBSMun")->item(0);
+                    }
+                    if (empty($refNode)) {
+                        $refNode = $gIBSCBS->getElementsByTagName("vIBS")->item(0);
+                    }
+                    if (!empty($refNode)) {
+                        $gIBSCBS->insertBefore($gRedBC, $refNode);
+                    } else {
+                        $this->dom->appChild($gIBSCBS, $gRedBC, "Inclusão do node gRedBC");
+                    }
+                }
+            }
+        }
+
+        return $gRedBC;
     }
 
     /**
@@ -9544,6 +9768,7 @@ class Make
         $possible = [
             'item',
             'pCBS',
+            'indTransicao408',
             'pDif',
             'vDif',
             'vDevTrib',
@@ -9565,6 +9790,14 @@ class Make
             $std->pCBS,
             true,
             "Valor da Base de Cálculo do GCBS"
+        );
+
+        $this->dom->addChild(
+            $gCBS,
+            "indTransicao408",
+            $std->indTransicao408,
+            false,
+            $identificador . " - Indicador de que o fornecimento se enquadra na situação do Artigo 408 da LC 214/25"
         );
 
         if ($std->pDif != '' && $std->vDif != '') {
@@ -10159,7 +10392,8 @@ class Make
         $possible = [
             'item',
             'vIBSEstCred',
-            'vCBSEstCred'
+            'vCBSEstCred',
+            'dPerda'
         ];
 
         $std = $this->equilizeParameters($std, $possible);
@@ -10182,12 +10416,98 @@ class Make
             "Valor da CBS a ser estornada"
         );
 
+        $this->dom->addChild(
+            $gEstornoCred,
+            "dPerda",
+            $std->dPerda,
+            false,
+            "Data (atual ou retroativa) da ocorrência do perecimento, perda, roubo ou furto (AAAA-MM-DD)"
+        );
+
         if (isset($this->aIBSCBS[$std->item])) {
 
             $this->dom->appChild($this->aIBSCBS[$std->item], $gEstornoCred, "Inclusão do node gEstornoCred");
         }
 
         return $gEstornoCred;
+    }
+
+    /**
+     * create tag gTribSN pai IBSCBS (NT 2026.005 / PL_010i_v1.02)
+     * tag NFe/infNFe/det[]/imposto/IBSCBS/gTribSN
+     * @param stdClass $std
+     * @return \DOMElement|null
+     */
+    public function tagGTribSN($std)
+    {
+        $possible = [
+            'item',
+            'pIBSSN',
+            'vIBSSN',
+            'pCBSSN',
+            'vCBSSN'
+        ];
+
+        $std = $this->equilizeParameters($std, $possible);
+
+        $gTribSN = $this->dom->createElement("gTribSN");
+
+        if (
+            ($std->pIBSSN !== null && $std->pIBSSN !== '') ||
+            ($std->vIBSSN !== null && $std->vIBSSN !== '')
+        ) {
+            $gIBSSN = $this->dom->createElement("gIBSSN");
+            $this->dom->addChild(
+                $gIBSSN,
+                "pIBSSN",
+                $std->pIBSSN,
+                true,
+                "Alíquota efetiva do IBS para os Optantes do Simples Nacional"
+            );
+            $this->dom->addChild(
+                $gIBSSN,
+                "vIBSSN",
+                $std->vIBSSN,
+                true,
+                "Valor do IBS para os Optantes do Simples Nacional"
+            );
+            $this->dom->appChild($gTribSN, $gIBSSN, "Inclusão do node gIBSSN");
+        }
+
+        $gCBSSN = $this->dom->createElement("gCBSSN");
+        $this->dom->addChild(
+            $gCBSSN,
+            "pCBSSN",
+            $std->pCBSSN,
+            true,
+            "Alíquota efetiva da CBS para os Optantes do Simples Nacional"
+        );
+        $this->dom->addChild(
+            $gCBSSN,
+            "vCBSSN",
+            $std->vCBSSN,
+            true,
+            "Valor da CBS para os Optantes do Simples Nacional"
+        );
+        $this->dom->appChild($gTribSN, $gCBSSN, "Inclusão do node gCBSSN");
+
+        if (isset($this->aIBSCBS[$std->item])) {
+            $ibscbs = $this->aIBSCBS[$std->item];
+            $refNode = $ibscbs->getElementsByTagName("gEstornoCred")->item(0);
+            if (empty($refNode)) {
+                $refNode = $ibscbs->getElementsByTagName("gCredPresOper")->item(0);
+            }
+            if (empty($refNode)) {
+                $refNode = $ibscbs->getElementsByTagName("gCredPresIBSZFM")->item(0);
+            }
+            if (!empty($refNode)) {
+                $ibscbs->insertBefore($gTribSN, $refNode);
+            } else {
+                $this->dom->appChild($ibscbs, $gTribSN, "Inclusão do node gTribSN");
+            }
+        }
+
+        return $gTribSN;
     }
 
     /**
@@ -10202,7 +10522,8 @@ class Make
         $possible = [
             'item',
             'vBCCredPres',
-            'cCredPres'
+            'cCredPres',
+            'xDecPag'
         ];
 
         $std = $this->equilizeParameters($std, $possible);
@@ -10223,6 +10544,14 @@ class Make
             $std->cCredPres,
             true,
             "Código da forma de apuração do crédito"
+        );
+
+        $this->dom->addChild(
+            $gCredPresOper,
+            "xDecPag",
+            $std->xDecPag,
+            false,
+            "Declaração de Pagamento ao Fornecedor"
         );
 
         if (isset($this->aIBSCBS[$std->item])) {
@@ -11289,6 +11618,7 @@ class Make
 
         $possible = [
             'item',
+            'competApur',
             'vIBS',
             'vCBS'
         ];
@@ -11296,6 +11626,14 @@ class Make
         $std = $this->equilizeParameters($std, $possible);
 
         $gTransfCred = $this->dom->createElement("gTransfCred");
+
+        $this->dom->addChild(
+            $gTransfCred,
+            "competApur",
+            $std->competApur,
+            true,
+            "Ano e mês referência do período de apuração (AAAA-MM)"
+        );
 
         $this->dom->addChild(
             $gTransfCred,
@@ -11364,7 +11702,7 @@ class Make
 
     /**
      * Create tag DFeReferenciado[VC]
-     * VC|chaveAcesso|nItem|
+     * VC|chaveAcesso|nItem|indRefPerda|
      */
     public function tagDFeReferenciado($std)
     {
@@ -11372,7 +11710,8 @@ class Make
         $possible = [
             'item',
             'chaveAcesso',
-            'nItem'
+            'nItem',
+            'indRefPerda'
         ];
 
         $std = $this->equilizeParameters($std, $possible);
@@ -11392,15 +11731,126 @@ class Make
             "nItem",
             $std->nItem,
             false,
-            "Número do item do
-			documento referenciado. Corresponde ao
-			atributo nItem do elemento det do
-			documento original."
+            "Número do item do documento referenciado. Corresponde ao atributo nItem do elemento det do documento original."
         );
 
-        $this->aDFeReferenciado[$std->item] = $DFeReferenciado;
+        $this->dom->addChild(
+            $DFeReferenciado,
+            "indRefPerda",
+            $std->indRefPerda,
+            false,
+            "Indicador do tributo a ser estornado do DF-e referenciado"
+        );
+
+        $this->aDFeReferenciado[$std->item][] = $DFeReferenciado;
 
         return $DFeReferenciado;
+    }
+
+    /**
+     * Create tag identProd [LC01] pai prod
+     * tag NFe/infNFe/det[]/prod/identProd
+     * @param stdClass $std
+     * @return \DOMElement
+     */
+    public function tagidentProd(stdClass $std)
+    {
+        $possible = [
+            'item',
+            'tpIdentProd',
+            'cIdentProd',
+            'indAutomotor'
+        ];
+
+        $std = $this->equilizeParameters($std, $possible);
+
+        $identificador = 'LC01 <identProd> - ';
+        $identProd = $this->dom->createElement("identProd");
+
+        $this->dom->addChild(
+            $identProd,
+            "tpIdentProd",
+            $std->tpIdentProd,
+            false,
+            $identificador . "[item $std->item] Tipo da Identificação do Produto"
+        );
+
+        if (is_array($std->cIdentProd)) {
+            foreach ($std->cIdentProd as $codigo) {
+                $this->dom->addChild(
+                    $identProd,
+                    "cIdentProd",
+                    $codigo,
+                    false,
+                    $identificador . "[item $std->item] Código de Identificação do Produto"
+                );
+            }
+        } else {
+            $this->dom->addChild(
+                $identProd,
+                "cIdentProd",
+                $std->cIdentProd,
+                false,
+                $identificador . "[item $std->item] Código de Identificação do Produto"
+            );
+        }
+
+        $this->dom->addChild(
+            $identProd,
+            "indAutomotor",
+            $std->indAutomotor,
+            false,
+            $identificador . "[item $std->item] Identificador de Veículo Automotor"
+        );
+
+        $this->aIdentProd[$std->item] = $identProd;
+
+        return $identProd;
+    }
+
+    /**
+     * Create tag gPagAntecipado [VD01] pai det (NT 2025.002 v1.60+)
+     * tag NFe/infNFe/det[]/gPagAntecipado/gRefNFe[]/refNFe
+     * @param stdClass $std
+     * @return \DOMElement|null
+     */
+    public function tagPagAntecipadoItem(stdClass $std)
+    {
+        $possible = [
+            'item',
+            'refNFe'
+        ];
+
+        $std = $this->equilizeParameters($std, $possible);
+
+        $identificador = 'VD01 <gPagAntecipado> - ';
+        if (empty($std->refNFe)) {
+            return null;
+        }
+
+        if (!isset($this->aPagAntecipado[$std->item])) {
+            $this->aPagAntecipado[$std->item] = $this->dom->createElement("gPagAntecipado");
+        }
+
+        $gPagAntecipado = $this->aPagAntecipado[$std->item];
+        $chaves = is_array($std->refNFe) ? $std->refNFe : [$std->refNFe];
+
+        foreach ($chaves as $chave) {
+            if ($chave === null || $chave === '') {
+                continue;
+            }
+            $gRefNFe = $this->dom->createElement("gRefNFe");
+            $this->dom->addChild(
+                $gRefNFe,
+                "refNFe",
+                $chave,
+                true,
+                $identificador . "[item $std->item] Chave de acesso da NF-e de antecipação de pagamento"
+            );
+            $this->dom->appChild($gPagAntecipado, $gRefNFe, "Inclusão do node gRefNFe");
+        }
+
+        return $gPagAntecipado;
     }
 
     /**
@@ -11651,6 +12101,12 @@ class Make
             $this->dom->appChild($prod, $child, "Inclusão do node RECOPI");
             $this->aProd[$nItem] = $prod;
         }
+        //insere identProd
+        foreach ($this->aIdentProd as $nItem => $child) {
+            $prod = $this->aProd[$nItem];
+            $this->dom->appChild($prod, $child, "Inclusão do node identProd");
+            $this->aProd[$nItem] = $prod;
+        }
         //montagem da tag imposto[]
         $this->buildImp();
         //montagem da tag det[]
@@ -11678,10 +12134,16 @@ class Make
                 $child = $this->aVItem[$nItem];
                 $this->dom->appChild($det, $child, "Inclusão do node vItem");
             }
-            //insere DFeReferenciado
+            //insere DFeReferenciado (0-99 ocorrências)
             if (!empty($this->aDFeReferenciado[$nItem])) {
-                $child = $this->aDFeReferenciado[$nItem];
-                $this->dom->appChild($det, $child, "Inclusão do node DFeReferenciado");
+                foreach ($this->aDFeReferenciado[$nItem] as $child) {
+                    $this->dom->appChild($det, $child, "Inclusão do node DFeReferenciado");
+                }
+            }
+            //insere gPagAntecipado do item (VD01)
+            if (!empty($this->aPagAntecipado[$nItem])) {
+                $child = $this->aPagAntecipado[$nItem];
+                $this->dom->appChild($det, $child, "Inclusão do node gPagAntecipado");
             }
             $this->aDet[] = $det;
             $det = null;

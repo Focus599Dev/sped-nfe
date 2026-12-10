@@ -1898,6 +1898,17 @@ class Parser
     }
 
     /**
+     * create tag gRedBC [UC01R]
+     * UC01R|vRedBCIBS|vRedBCCBS|
+     */
+    protected function uc01rEntity($std)
+    {
+        $std->item = $this->item;
+
+        $this->make->tagGRedBC($std);
+    }
+
+    /**
      * create tag gIBSUF [UC01A]
      * NOTE: 2025_002_v1.21
      * UC01A|pIBSUF|pDif|vDif|vDevTrib|pRedAliq|pAliqEfet|vIBSUF|pDevTrib|
@@ -2029,13 +2040,24 @@ class Parser
 
     /**
      * create tag gCredPresOper[UC023]
-     * UC023|vBCCredPres|cCredPres|
+     * UC023|vBCCredPres|cCredPres|xDecPag|
      */
     protected function uc023Entity($std)
     {
         $std->item = $this->item;
 
-        $this->make->tagCredPresOper($std);
+        $this->make->tagGCredPresOper($std);
+    }
+
+    /**
+     * create tag gTribSN [UC024]
+     * UC024|pIBSSN|vIBSSN|pCBSSN|vCBSSN|
+     */
+    protected function uc024Entity($std)
+    {
+        $std->item = $this->item;
+
+        $this->make->tagGTribSN($std);
     }
 
     /**
@@ -2261,13 +2283,13 @@ class Parser
 
     /**
      * create tag gTransfCred[UC03]
-     * UC03||vIBS|vCBS
+     * UC03|vIBS|vCBS|competApur|
      */
     protected function uc03Entity($std)
     {
         $std->item = $this->item;
 
-        $this->make->tagGTransfCred($std);
+        $this->make->tagGTransfCredUC03($std);
     }
 
     /**
@@ -2282,14 +2304,47 @@ class Parser
     }
 
     /**
+     * Create tag identProd [LC01]
+     * LC01|tpIdentProd|cIdentProd|indAutomotor|
+     */
+    protected function lc01Entity($std)
+    {
+        $std->item = $this->item;
+
+        $this->make->tagidentProd($std);
+    }
+
+    /**
      * Create tag DFeReferenciado[VC]
-     * VC|chaveAcesso|nItem|
+     * VC|chaveAcesso|nItem|indRefPerda|
      */
     protected function vcEntity($std)
     {
         $std->item = $this->item;
 
         $this->make->tagDFeReferenciado($std);
+    }
+
+    /**
+     * Create tag gPagAntecipado do item [VD]
+     * VD|refNFe|
+     */
+    protected function vdEntity($std)
+    {
+        $std->item = $this->item;
+
+        $this->make->tagPagAntecipadoItem($std);
+    }
+
+    /**
+     * Create tag gPagAntecipado do item [VD02]
+     * VD02|refNFe|
+     */
+    protected function vd02Entity($std)
+    {
+        $std->item = $this->item;
+
+        $this->make->tagPagAntecipadoItem($std);
     }
     /**
      * Linha W [W]
@@ -2572,6 +2627,23 @@ class Parser
         }
 
         $this->stdTotISIBSCBS->IBSCBSTot->gEstornoCred = $this->mergeObject($this->stdTotISIBSCBS->IBSCBSTot->gEstornoCred, $std);
+    }
+
+    /**
+     * create tag IBSCBSTOT->gTribSN [W25E]
+     * W25E|vIBSSN|vCBSSN|
+     */
+    protected function w25eEntity($std)
+    {
+        if (!isset($this->stdTotISIBSCBS->IBSCBSTot)) {
+            $this->stdTotISIBSCBS->IBSCBSTot = new \stdClass();
+        }
+
+        if (!isset($this->stdTotISIBSCBS->IBSCBSTot->gTribSN)) {
+            $this->stdTotISIBSCBS->IBSCBSTot->gTribSN = new \stdClass();
+        }
+
+        $this->stdTotISIBSCBS->IBSCBSTot->gTribSN = $this->mergeObject($this->stdTotISIBSCBS->IBSCBSTot->gTribSN, $std);
     }
 
     /**
