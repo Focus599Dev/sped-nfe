@@ -11795,13 +11795,15 @@ class Make
             );
         }
 
-        $this->dom->addChild(
-            $identProd,
-            "indAutomotor",
-            $std->indAutomotor,
-            false,
-            $identificador . "[item $std->item] Identificador de Veículo Automotor"
-        );
+        if ($std->indAutomotor !== null && $std->indAutomotor !== '') {
+            $this->dom->addChild(
+                $identProd,
+                "indAutomotor",
+                $std->indAutomotor,
+                true,
+                $identificador . "[item $std->item] Identificador de Veículo Automotor"
+            );
+        }
 
         $this->aIdentProd[$std->item] = $identProd;
 
